@@ -6,7 +6,7 @@ import fs from "fs";
 
 export const config = {
   api: {
-    bodyParser: false, // 👈 REQUIRED for multipart/form-data
+    bodyParser: false, // REQUIRED for multipart/form-data
   },
 };
 
