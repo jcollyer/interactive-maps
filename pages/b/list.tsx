@@ -44,7 +44,7 @@ export default function ListBuildings({ buildings }: { buildings: Building[] }) 
         )}
 
         {!search.length && allBuildings.map((building) =>
-          <BuildingRow building={building} allBuildings={allBuildings} singleBuilding={singleBuilding} setSingleBuilding={setSingleBuilding} setAllBuildings={setAllBuildings} />
+          <BuildingRow key={building.id} building={building} allBuildings={allBuildings} singleBuilding={singleBuilding} setSingleBuilding={setSingleBuilding} setAllBuildings={setAllBuildings} />
         )}
       </div>
     </main>

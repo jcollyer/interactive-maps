@@ -1,8 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState, useRef, MouseEvent } from 'react'
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload, Progress } from "@aws-sdk/lib-storage";
 import { Loader } from '@googlemaps/js-api-loader';
 import { useDropzone } from 'react-dropzone'
 import prisma from "@/lib/prisma";
@@ -32,44 +30,29 @@ export default function Page({ buildings }: { buildings: Building[] }) {
   const [addressAlreadyInUse, setAddressAlreadyInUse] = useState<boolean>(false);
 
 
-  const s3Client = new S3Client({
-    region: process.env.NEXT_PUBLIC_AWS_REGION,
-    credentials: {
-      accessKeyId: process.env.NEXT_PUBLIC_AWS_ACCESS_KEY_ID as string,
-      secretAccessKey: process.env.NEXT_PUBLIC_AWS_SECRET_ACCESS_KEY as string,
-    }
-  });
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    const file = acceptedFiles[0];
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("filename", file.name);
+    setUploadingImage(true);
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    handleSubmitImage(acceptedFiles[0])
+    const response = await fetch("/api/s3/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error("Upload failed");
+    }
+
+    const data = await response.json();
+    console.log("Upload success:", data);
+
+    setBuildingImageUrl(data.location || "");
+    setUploadingImage(false);
   }, [])
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop })
-
-  const handleSubmitImage = async (image: File) => {
-    setUploadingImage(true)
-
-    try {
-      const parallelUploads3 = new Upload({
-        client: s3Client,
-        // tags: [...], // optional tags
-        queueSize: 4, // optional concurrency configuration
-        leavePartsOnError: false, // optional manually handle dropped parts
-        params: { Bucket: "collyerdesign-recovery", Key: image.name, Body: image },
-      });
-
-      parallelUploads3.on("httpUploadProgress", (progress: Progress) => {
-        console.log(progress);
-      });
-
-      const response = await parallelUploads3.done();
-      setBuildingImageUrl(response.Location || "");
-      return response.Location;
-    } catch (e) {
-      console.log(e);
-    } finally {
-      setUploadingImage(false)
-    }
-  }
 
   const searchLatAndLngByStreet = (street: string) => {
     const geocoder = new google.maps.Geocoder();
